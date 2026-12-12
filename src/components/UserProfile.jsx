@@ -12,6 +12,8 @@ import {
   Award,
   Users,
   MessageSquare,
+  Check,
+  X as XIcon,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
@@ -20,6 +22,8 @@ import { useGetUserQuery } from "../services/usersApi";
 import {
   useGetConnectionStatusQuery,
   useSendConnectionRequestMutation,
+  useAcceptConnectionMutation,
+  useRejectConnectionMutation,
   useListConnectionsQuery,
 } from "../services/connectionsApi";
 
@@ -40,19 +44,47 @@ const UserProfile = () => {
   const { data: connectionsList } = useListConnectionsQuery();
   const outgoingRequests =
     connectionsList?.pendingConnections
-      ?.filter((req) => req?.requester?._id === currentUserId)
-      ?.map((req) => req?.recipient?._id) || [];
+      ?.filter((req) => String(req?.requester?._id || req?.requester) === String(currentUserId))
+      ?.map((req) => String(req?.recipient?._id || req?.recipient)) || [];
+
+  const incomingRequest = connectionsList?.connections?.find(
+    (req) => String(req?.requester?._id || req?.requester) === String(userId) && req?.status === "pending"
+  );
 
   const [sendConnectionRequest, { isLoading: isSending }] =
     useSendConnectionRequestMutation();
+  const [acceptConnection, { isLoading: isAccepting }] = useAcceptConnectionMutation();
+  const [rejectConnection, { isLoading: isRejecting }] = useRejectConnectionMutation();
 
   const handleConnect = async () => {
     try {
-      await sendConnectionRequest(userId).unwrap();
-      toast.success("Connection request sent!");
+      const res = await sendConnectionRequest(userId).unwrap();
+      toast.success(res?.autoAccepted ? "Connection accepted!" : "Connection request sent!");
       refetchStatus();
     } catch (err) {
       toast.error(err?.data?.error || "Failed to send request");
+    }
+  };
+
+  const handleAccept = async () => {
+    if (!incomingRequest?._id) return;
+    try {
+      await acceptConnection(incomingRequest._id).unwrap();
+      toast.success("Connection accepted!");
+      refetchStatus();
+    } catch (err) {
+      toast.error(err?.data?.error || "Failed to accept request");
+    }
+  };
+
+  const handleDecline = async () => {
+    if (!incomingRequest?._id) return;
+    try {
+      await rejectConnection(incomingRequest._id).unwrap();
+      toast.success("Connection request declined");
+      refetchStatus();
+    } catch (err) {
+      toast.error(err?.data?.error || "Failed to decline request");
     }
   };
 
@@ -97,6 +129,26 @@ const UserProfile = () => {
         <span className="px-4 py-2 bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400 rounded-lg flex items-center gap-2 border border-green-200 dark:border-green-500/20 font-medium">
           <UserCheck className="w-4 h-4" /> Connected
         </span>
+      );
+    }
+    if (incomingRequest) {
+      return (
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleAccept}
+            disabled={isAccepting}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-2 disabled:opacity-50 font-medium transition-all"
+          >
+            <Check className="w-4 h-4" /> Accept
+          </button>
+          <button
+            onClick={handleDecline}
+            disabled={isRejecting}
+            className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-300 rounded-lg flex items-center gap-2 disabled:opacity-50 font-medium transition-all"
+          >
+            <XIcon className="w-4 h-4" /> Decline
+          </button>
+        </div>
       );
     }
     if (connectionStatus === "pending" || outgoingRequests.includes(userId)) {

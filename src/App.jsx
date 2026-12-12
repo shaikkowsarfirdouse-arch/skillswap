@@ -92,7 +92,14 @@ function AppWithRouter({ token }) {
 
       <main className="w-full overflow-x-hidden">
         <Routes>
-          <Route path="/profile" element={<Profile />} />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/login"

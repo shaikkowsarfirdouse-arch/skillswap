@@ -10,6 +10,8 @@ lerna-debug.log*
 *.env
 
 node_modules
+backend/node_modules
+backend/.mongodb-data
 dist
 dist-ssr
 *.local

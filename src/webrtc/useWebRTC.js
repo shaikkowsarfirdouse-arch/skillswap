@@ -137,14 +137,14 @@ export const useWebRTC = (socket, currentUserId, peerId) => {
     socket.on("incomingCall", handleIncomingCall);
     socket.on("callAccepted", handleCallAccepted);
     socket.on("callEnded", handleCallEnded);
-    socket.on("rejectCall", handleCallRejected);
+    socket.on("callRejected", handleCallRejected);
 
     return () => {
       socket.off("iceCandidate", handleIceCandidate);
       socket.off("incomingCall", handleIncomingCall);
       socket.off("callAccepted", handleCallAccepted);
       socket.off("callEnded", handleCallEnded);
-      socket.off("rejectCall", handleCallRejected);
+      socket.off("callRejected", handleCallRejected);
     };
   }, [socket, currentUserId, peerId, cleanup]);
 

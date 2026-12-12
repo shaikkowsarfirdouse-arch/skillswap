@@ -28,10 +28,17 @@ export const SocketProvider = ({ children }) => {
     console.log("🔌 Initializing socket connection...");
     
     // Create new socket connection
-    const newSocket = io(import.meta.env.VITE_SOCKET_URL, {
-      transports: ["websocket"],
+    const socketUrl =
+      import.meta.env.VITE_SOCKET_URL ||
+      (import.meta.env.VITE_API_URL
+        ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, "")
+        : "http://localhost:8000");
+
+    const newSocket = io(socketUrl, {
+      transports: ["websocket", "polling"],
       withCredentials: true,
       auth: { token },
+      query: currentUser?._id ? { userId: currentUser._id } : undefined,
     });
 
     socketRef.current = newSocket;

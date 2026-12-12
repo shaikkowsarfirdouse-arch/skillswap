@@ -25,7 +25,7 @@ export const connectionsApi = api.injectEndpoints({
         url: `/connections/${id}/accept`,
         method: "PUT",
       }),
-      invalidatesTags: ["Connections"],
+      invalidatesTags: ["Connections", "Users", "Stats", "Profile"],
     }),
 
     // DECLINE connection request
@@ -34,7 +34,7 @@ export const connectionsApi = api.injectEndpoints({
         url: `/connections/${id}/decline`,
         method: "PUT",
       }),
-      invalidatesTags: ["Connections"],
+      invalidatesTags: ["Connections", "Users"],
     }),
 
     // REMOVE an accepted connection
@@ -43,7 +43,7 @@ export const connectionsApi = api.injectEndpoints({
         url: `/connections/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Connections", "Users"],
+      invalidatesTags: ["Connections", "Users", "Stats", "Profile"],
     }),
 
     // GET matched accepted connections

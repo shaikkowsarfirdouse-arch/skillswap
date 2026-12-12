@@ -1,5 +1,6 @@
 import { useDispatch } from "react-redux";
 import { setCredentials } from "../features/auth/authSlice";
+import { api } from "../services/api";
 import React, { useState } from "react";
 import { useLoginMutation, useResendVerificationMutation } from "../services/authApi";
 import { useNavigate, Link } from "react-router-dom";
@@ -56,6 +57,7 @@ const Login = () => {
 
     try {
       const res = await login({ email, password }).unwrap();
+      dispatch(api.util.resetApiState());
       dispatch(setCredentials(res));
       navigate("/dashboard");
     } catch (err) {

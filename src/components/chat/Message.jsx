@@ -56,7 +56,7 @@ const Message = ({
       const authData = JSON.parse(localStorage.getItem("auth") || "{}");
       const token = authData?.token || "";
       const params = new URLSearchParams({ url: file.url, name: filename, mime });
-      const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+      const apiBase = (import.meta.env.VITE_API_URL || "http://localhost:8000/api").replace(/\/+$/, "");
       const proxyUrl = `${apiBase}/chat/download?${params.toString()}`;
 
       try {

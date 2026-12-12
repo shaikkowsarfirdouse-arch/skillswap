@@ -1,10 +1,8 @@
 
-import React, { useState } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useState } from "react"
+import { Link } from "react-router-dom"
 import { useRegisterMutation, useResendVerificationMutation } from "../services/authApi";
-import { setCredentials } from "../features/auth/authSlice"
 import { X, Check, ChevronDown, Loader2, Eye, EyeOff, Sparkles, Plus, Mail, Send, CheckCircle2 } from "lucide-react"
-import { useDispatch } from "react-redux";
 
 const PREDEFINED_SKILLS = [
   // Programming & Development
@@ -161,9 +159,8 @@ const SignUp = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [showVerifyNotice, setShowVerifyNotice] = useState(false)
+  const [devVerificationLink, setDevVerificationLink] = useState("")
   const [resendStatus, setResendStatus] = useState({ message: "", isSuccess: false });
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
   const [registerUser, { isLoading }] = useRegisterMutation();
   const [resendVerification, { isLoading: isResending }] = useResendVerificationMutation();
 
@@ -171,6 +168,7 @@ const SignUp = () => {
     setResendStatus({ message: "", isSuccess: false });
     try {
       const res = await resendVerification({ email: formData.email.trim() }).unwrap();
+      if (res?.verificationLink) setDevVerificationLink(res.verificationLink);
       setResendStatus({
         message: res?.message || "Verification email sent successfully! Please check your inbox and spam folder.",
         isSuccess: true,
@@ -247,7 +245,7 @@ const SignUp = () => {
     try {
       const { username, email, password, skills, offeredSkills, desiredSkills, skillContext, learningGoals, skillLevel, bio } = formData;
 
-      await registerUser({
+      const res = await registerUser({
         username: username.trim(),
         email: email.trim(),
         password,
@@ -259,6 +257,9 @@ const SignUp = () => {
         skillLevel,
         bio: bio.trim()
       }).unwrap();
+      if (res?.verificationLink) {
+        setDevVerificationLink(res.verificationLink);
+      }
       setShowVerifyNotice(true);
     } catch (err) {
       console.error(err);
@@ -320,6 +321,20 @@ const SignUp = () => {
               <p className="text-xs text-gray-400 dark:text-gray-500">
                 Can't find the email? Check your spam/junk or promotions folder.
               </p>
+
+              {devVerificationLink && (
+                <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-xs">
+                  <p className="font-semibold text-purple-700 dark:text-purple-300 mb-1">
+                    Local Dev Mode — Verify directly:
+                  </p>
+                  <a
+                    href={devVerificationLink}
+                    className="inline-block px-3 py-1.5 rounded-lg bg-purple-600 text-white font-semibold hover:bg-purple-700 transition"
+                  >
+                    Verify Email Now
+                  </a>
+                </div>
+              )}
 
               {resendStatus.message && (
                 <div

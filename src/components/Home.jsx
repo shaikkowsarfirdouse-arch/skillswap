@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Users, Loader2, Search, UserPlus, Award, MessageSquare } from "lucide-react";
+import { Users, Loader2, Search, UserPlus, Award, MessageSquare, Check, X as XIcon } from "lucide-react";
 
 import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
@@ -9,6 +9,8 @@ import { useGetAllUsersQuery, useGetRecommendationsQuery } from "../services/use
 import {
   useListConnectionsQuery,
   useSendConnectionRequestMutation,
+  useAcceptConnectionMutation,
+  useRejectConnectionMutation,
   useRemoveConnectionMutation,
   useGetMatchesQuery,
 } from "../services/connectionsApi";
@@ -16,7 +18,7 @@ import {
 import { useSocket } from "../context/SocketContext";
 
 
-const UserCard = ({ user, onConnect, onRemove, isConnected, isPending }) => {
+const UserCard = ({ user, onConnect, onAccept, onDecline, onRemove, isConnected, isPending, incomingRequestId }) => {
   const needsMarquee = (text, limit) => text && text.length > limit;
 
   return (
@@ -107,6 +109,27 @@ const UserCard = ({ user, onConnect, onRemove, isConnected, isPending }) => {
           >
             Remove
           </button>
+        ) : incomingRequestId ? (
+          <div className="flex gap-2">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onAccept(incomingRequestId);
+              }}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors font-medium"
+            >
+              <Check className="w-4 h-4" /> Accept
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDecline(incomingRequestId);
+              }}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-sm bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-300 rounded-lg transition-colors font-medium"
+            >
+              <XIcon className="w-4 h-4" /> Decline
+            </button>
+          </div>
         ) : isPending ? (
           <button
             disabled
@@ -167,24 +190,69 @@ const Home = () => {
   }, [socket]);
 
   // API Calls
-  const { data: usersData, isLoading: usersLoading } = useGetAllUsersQuery();
+  const { data: usersData, isLoading: usersLoading, refetch: refetchUsers } = useGetAllUsersQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
   const { data: recommendationsData, isLoading: recommendationsLoading } = useGetRecommendationsQuery(currentUserId, { skip: !currentUserId });
   const users = usersData?.users || [];
 
-  const { data: connectionsData } = useListConnectionsQuery();
-  const { data: matchesData } = useGetMatchesQuery();
+  const { data: connectionsData, refetch: refetchConnections } = useListConnectionsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  const { data: matchesData, refetch: refetchMatches } = useGetMatchesQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+
+  useEffect(() => {
+    if (!socket) return;
+    const syncConnections = () => {
+      refetchConnections();
+      refetchMatches();
+    };
+    const syncUsers = () => {
+      refetchUsers();
+    };
+
+    socket.on("connectionAccepted", syncConnections);
+    socket.on("connectionDeclined", syncConnections);
+    socket.on("connectionRemoved", syncConnections);
+    socket.on("newConnectionRequest", syncConnections);
+    socket.on("userRegistered", syncUsers);
+
+    return () => {
+      socket.off("connectionAccepted", syncConnections);
+      socket.off("connectionDeclined", syncConnections);
+      socket.off("connectionRemoved", syncConnections);
+      socket.off("newConnectionRequest", syncConnections);
+      socket.off("userRegistered", syncUsers);
+    };
+  }, [socket, refetchConnections, refetchMatches, refetchUsers]);
 
   const [sendConnect] = useSendConnectionRequestMutation();
+  const [acceptConnect] = useAcceptConnectionMutation();
+  const [rejectConnect] = useRejectConnectionMutation();
   const [removeConnect] = useRemoveConnectionMutation();
 
   // Outgoing requests
   const outgoingRequests = useMemo(() => {
     return (
       connectionsData?.pendingConnections
-        ?.filter((c) => c.requester?._id === currentUserId)
-        ?.map((c) => c.recipient?._id) || []
+        ?.filter((c) => String(c.requester?._id || c.requester) === String(currentUserId))
+        ?.map((c) => String(c.recipient?._id || c.recipient)) || []
     );
   }, [connectionsData, currentUserId]);
+
+  // Incoming requests map: requesterId -> connectionId
+  const incomingRequestsMap = useMemo(() => {
+    const map = {};
+    (connectionsData?.connections || []).forEach((c) => {
+      const reqId = String(c.requester?._id || c.requester || "");
+      if (reqId && c.status === "pending") {
+        map[reqId] = c._id;
+      }
+    });
+    return map;
+  }, [connectionsData]);
 
   // Connected users
   const connectedUsers = useMemo(() => {
@@ -210,8 +278,30 @@ const Home = () => {
   }, [users, searchQuery, currentUserId]);
 
   // Rename this function to avoid conflict
-  const isUserConnected = (id) => connectedUsers.some((u) => u.user?._id === id);
-  const isPending = (id) => outgoingRequests.includes(id);
+  const isUserConnected = (id) => connectedUsers.some((u) => String(u.user?._id) === String(id));
+  const isPending = (id) => outgoingRequests.includes(String(id));
+  const getIncomingRequestId = (id) => incomingRequestsMap[String(id)] || null;
+
+  const onAccept = async (connectionId) => {
+    try {
+      await acceptConnect(connectionId).unwrap();
+      toast.success("Connection Accepted!");
+      refetchConnections();
+      refetchMatches();
+    } catch (err) {
+      toast.error(err?.data?.error || "Failed to accept connection");
+    }
+  };
+
+  const onDecline = async (connectionId) => {
+    try {
+      await rejectConnect(connectionId).unwrap();
+      toast.success("Connection request declined");
+      refetchConnections();
+    } catch (err) {
+      toast.error(err?.data?.error || "Failed to decline connection");
+    }
+  };
 
   const onConnect = async (user) => {
     try {
@@ -224,7 +314,14 @@ const Home = () => {
       // First, make the API call to create the connection
       console.log("📨 Sending connection request to:", user.username);
       const result = await sendConnect(user._id).unwrap();
-      
+
+      if (result?.autoAccepted) {
+        toast.success("Connection Accepted!");
+        refetchConnections();
+        refetchMatches();
+        return;
+      }
+
       toast.success("Request Sent!");
 
       // Then emit socket event for real-time updates
@@ -431,9 +528,12 @@ const Home = () => {
                 <UserCard
                   user={u}
                   onConnect={onConnect}
+                  onAccept={onAccept}
+                  onDecline={onDecline}
                   onRemove={onRemove}
-                  isConnected={isUserConnected(u._id)} // Use renamed function
+                  isConnected={isUserConnected(u._id)}
                   isPending={isPending(u._id)}
+                  incomingRequestId={getIncomingRequestId(u._id)}
                 />
               </div>
             ))}

@@ -98,7 +98,21 @@ export default function Profile() {
   };
 
   const handleSave = async () => {
-    await updateProfile({ id: currentUser._id, ...edited });
+    await updateProfile({
+      id: currentUser._id,
+      username: edited.username,
+      bio: edited.bio,
+      skills: edited.skills || [],
+      offeredSkills: edited.offeredSkills || [],
+      desiredSkills: edited.desiredSkills || [],
+      skillContext: edited.skillContext || "",
+      learningGoals: edited.learningGoals || [],
+      skillLevel: edited.skillLevel || "Intermediate",
+      location: edited.location || "",
+      city: edited.city || "",
+      availability: edited.availability || [],
+      portfolioLinks: (edited.portfolioLinks || []).filter(Boolean),
+    });
     setIsEditing(false);
   };
 

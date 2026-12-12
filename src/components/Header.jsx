@@ -22,6 +22,7 @@ import {
 import { useSocket } from "../context/SocketContext";
 import { useSelector, useDispatch } from "react-redux";
 import { logout } from "../features/auth/authSlice";
+import { api } from "../services/api";
 import ConnectionRequests from "./ConnectionRequests";
 
 // RTK Query
@@ -58,10 +59,12 @@ const Header = () => {
     refetch: refetchRequests,
     isLoading: requestsLoading,
   } = useListConnectionsQuery(undefined, {
+    skip: !currentUserId,
     refetchOnMountOrArgChange: true,
   });
 
   const { data: notifData, refetch: refetchNotifs } = useGetNotificationsQuery(undefined, {
+    skip: !currentUserId,
     pollingInterval: 30000,
   });
   const [markRead] = useMarkNotificationReadMutation();
@@ -185,6 +188,7 @@ const Header = () => {
 
       console.log("🔄 Refetching connection requests...");
       refetchRequests();
+      dispatch(api.util.invalidateTags(["Connections", "Users", "Stats", "Profile"]));
     };
 
     const handleConnectionDeclined = (data) => {
@@ -201,6 +205,12 @@ const Header = () => {
 
       console.log("🔄 Refetching connection requests...");
       refetchRequests();
+      dispatch(api.util.invalidateTags(["Connections", "Users"]));
+    };
+
+    const handleConnectionRemoved = () => {
+      refetchRequests();
+      dispatch(api.util.invalidateTags(["Connections", "Users", "Stats", "Profile"]));
     };
 
     // Set up ALL socket listeners
@@ -210,6 +220,7 @@ const Header = () => {
     socket.on("newConnectionRequest", handleNewConnectionRequest);
     socket.on("connectionAccepted", handleConnectionAccepted);
     socket.on("connectionDeclined", handleConnectionDeclined);
+    socket.on("connectionRemoved", handleConnectionRemoved);
 
     // SocketContext now joins rooms when appropriate; avoid emitting join-room here.
 
@@ -225,8 +236,9 @@ const Header = () => {
       socket.off("newConnectionRequest", handleNewConnectionRequest);
       socket.off("connectionAccepted", handleConnectionAccepted);
       socket.off("connectionDeclined", handleConnectionDeclined);
+      socket.off("connectionRemoved", handleConnectionRemoved);
     };
-  }, [socket, currentUserId, refetchRequests, isConnected]); // All dependencies in one place
+  }, [socket, currentUserId, refetchRequests, isConnected, dispatch]); // All dependencies in one place
 
   // In Header.jsx - update the sync useEffect
   useEffect(() => {
@@ -238,7 +250,7 @@ const Header = () => {
 
       const filtered = serverList.filter((c) => {
         const recipientId = c?.recipient?._id || c?.recipient;
-        return c.status === 'pending' && recipientId === currentUserId;
+        return c.status === 'pending' && String(recipientId) === String(currentUserId);
       });
 
       setPendingRequestsList(filtered);
@@ -249,6 +261,7 @@ const Header = () => {
 
   const handleLogout = () => {
     dispatch(logout());
+    dispatch(api.util.resetApiState());
     navigate("/");
   };
 

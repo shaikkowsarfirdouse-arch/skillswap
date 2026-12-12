@@ -19,14 +19,6 @@ export const authApi = api.injectEndpoints({
       }),
     }),
 
-    updateProfile: builder.mutation({
-      query: ({ id, ...body }) => ({
-        url: `/auth/profile/${id}`,
-        method: "PUT",
-        body,
-      }),
-    }),
-
     verifyEmail: builder.mutation({
       query: (body) => ({
         url: "/auth/verify-email",
@@ -65,7 +57,6 @@ export const authApi = api.injectEndpoints({
 export const {
   useRegisterMutation,
   useLoginMutation,
-  useUpdateProfileMutation,
   useVerifyEmailMutation,
   useResendVerificationMutation,
   useForgotPasswordMutation,

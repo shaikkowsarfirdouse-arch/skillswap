@@ -222,17 +222,17 @@ const Dashboard = () => {
                 Bio
               </h3>
               <p className="text-gray-700 dark:text-gray-300 text-sm sm:text-base leading-relaxed">
-                {profile?.bio || "No bio added yet."}
+                {profile?.user?.bio || "No bio added yet."}
               </p>
             </div>
 
             <div>
               <h3 className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide mb-2">
-                Skills ({profile?.skills?.length || 0})
+                Skills ({profile?.user?.skills?.length || 0})
               </h3>
               <div className="flex flex-wrap gap-2">
-                {profile?.skills?.length ? (
-                  profile.skills.map((s) => <SkillBadge key={s} skill={s} />)
+                {profile?.user?.skills?.length ? (
+                  profile.user.skills.map((s) => <SkillBadge key={s} skill={s} />)
                 ) : (
                   <p className="text-gray-500 dark:text-gray-400 text-sm">
                     No skills added
@@ -335,6 +335,11 @@ const Dashboard = () => {
           username: profile?.user?.username || "",
           bio: profile?.user?.bio || "",
           skills: profile?.user?.skills || [],
+          offeredSkills: profile?.user?.offeredSkills || [],
+          desiredSkills: profile?.user?.desiredSkills || [],
+          skillContext: profile?.user?.skillContext || "",
+          learningGoals: profile?.user?.learningGoals || [],
+          skillLevel: profile?.user?.skillLevel || "Intermediate",
           avatar: profile?.user?.avatar || "",
           coverPhoto: profile?.user?.coverPhoto || "",
           _id: profile?.user?._id,

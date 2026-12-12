@@ -24,9 +24,6 @@ import {
   Sun,
   Trash2,
   Video,
-  VideoOff,
-  Mic,
-  MicOff,
 } from "lucide-react";
 import { useWebRTC } from "../webrtc/useWebRTC";
 
@@ -35,8 +32,6 @@ const Chat = () => {
   const currentUser = useSelector((state) => state.auth.user);
   const { socket, isConnected } = useSocket();
   const navigate = useNavigate();
-
-  const roomName = `SkillSwap-${[currentUser._id, chatUserId].sort().join("-")}`;
 
   const [messages, setMessages] = useState([]);
   const [recipient, setRecipient] = useState(null);
@@ -327,6 +322,7 @@ const Chat = () => {
       {/* ── EMOJI PICKER ───────────────────────────────────── */}
       {showEmoji && (
         <EmojiPicker
+          showEmoji={showEmoji}
           input={input}
           setInput={setInput}
           onSelectEmoji={(e) => { setInput(input + e); setShowEmoji(false); }}

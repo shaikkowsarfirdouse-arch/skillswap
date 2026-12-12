@@ -1,15 +1,20 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
+const API_BASE =
+  import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') ||
+  import.meta.env.VITE_REACT_APP_BACKEND_BASEURL ||
+  'http://localhost:8000';
+
 // Async thunk to fetch connection requests
 export const fetchRequests = createAsyncThunk(
   'connections/fetchRequests',
   async (_, thunkAPI) => {
     try {
       const state = thunkAPI.getState();
-      const token = state.auth?.user?.token || localStorage.getItem('token');
+      const token = state.auth?.token || localStorage.getItem('token');
       const response = await axios.get(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/connections`,
+        `${API_BASE}/api/connections`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
@@ -27,9 +32,9 @@ export const acceptConnectionRequest = createAsyncThunk(
   async (requestId, thunkAPI) => {
     try {
       const state = thunkAPI.getState();
-      const token = state.auth?.user?.token || localStorage.getItem('token');
+      const token = state.auth?.token || localStorage.getItem('token');
       await axios.put(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/connections/${requestId}/accept`,
+        `${API_BASE}/api/connections/${requestId}/accept`,
         {},
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -48,9 +53,9 @@ export const rejectConnectionRequest = createAsyncThunk(
   async (requestId, thunkAPI) => {
     try {
       const state = thunkAPI.getState();
-      const token = state.auth?.user?.token || localStorage.getItem('token');
+      const token = state.auth?.token || localStorage.getItem('token');
       await axios.put(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/connections/${requestId}/decline`,
+        `${API_BASE}/api/connections/${requestId}/decline`,
         {},
         {
           headers: { Authorization: `Bearer ${token}` },

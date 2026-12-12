@@ -1,6 +1,11 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
+const API_BASE =
+  import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') ||
+  import.meta.env.VITE_REACT_APP_BACKEND_BASEURL ||
+  'http://localhost:8000';
+
 // Async Thunk to fetch all users (excluding current user)
 export const fetchUsers = createAsyncThunk(
   'users/fetchUsers',
@@ -8,7 +13,7 @@ export const fetchUsers = createAsyncThunk(
     try {      
       const token = getState().auth.token;
 
-      const response = await axios.get(`${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users`, {
+      const response = await axios.get(`${API_BASE}/api/users`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -35,7 +40,7 @@ export const fetchProfile = createAsyncThunk(
       if (!userId) throw new Error("User ID not found");
 
       const response = await axios.get(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/users/${userId}`,
+        `${API_BASE}/api/users/${userId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -63,7 +68,7 @@ export const updateProfile = createAsyncThunk(
       const userId = getState().auth.user?._id;
       if (!userId) throw new Error("User ID not found");
       const response = await axios.put(
-        `${import.meta.env.VITE_REACT_APP_BACKEND_BASEURL}/api/auth/profile/${userId}`,
+        `${API_BASE}/api/auth/profile/${userId}`,
         updatedProfile,
         {
           headers: {

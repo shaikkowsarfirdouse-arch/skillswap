@@ -1,19 +1,29 @@
-import React,{ useState } from "react"
+import { useState } from "react"
 import { X, ArrowRightLeft } from "lucide-react"
+import toast from "react-hot-toast"
+import { useCreateSwapMutation } from "../../services/platformApi"
 
-const SwapModal = ({ activeModal, setActiveModal, recipient, currentUser, recipientSkills = [], userSkills = [] }) => {
+const SwapModal = ({ activeModal, setActiveModal, recipient, recipientSkills = [], userSkills = [] }) => {
   const [selectedSkill, setSelectedSkill] = useState("")
   const [desiredSkill, setDesiredSkill] = useState("")
+  const [createSwap, { isLoading }] = useCreateSwapMutation()
 
   if (activeModal !== "swap") return null
 
-  const handleSubmit = () => {
-    if (selectedSkill && desiredSkill) {
-      // Handle skill swap proposal logic here
-      console.log("Skill swap proposal:", { selectedSkill, desiredSkill })
+  const handleSubmit = async () => {
+    if (!selectedSkill || !desiredSkill || !recipient?._id) return
+    try {
+      await createSwap({
+        recipient: recipient._id,
+        offeredSkill: selectedSkill,
+        requestedSkill: desiredSkill,
+      }).unwrap()
+      toast.success("Swap proposal sent!")
       setActiveModal(null)
       setSelectedSkill("")
       setDesiredSkill("")
+    } catch (err) {
+      toast.error(err?.data?.error || "Failed to send swap proposal")
     }
   }
 
@@ -92,13 +102,13 @@ const SwapModal = ({ activeModal, setActiveModal, recipient, currentUser, recipi
             <button
               onClick={handleSubmit}
               className={`flex-1 px-4 py-3 rounded-2xl font-medium transition-all duration-200 ${
-                !selectedSkill || !desiredSkill
+                !selectedSkill || !desiredSkill || isLoading
                   ? "bg-gray-300 dark:bg-gray-600 cursor-not-allowed text-gray-500 dark:text-gray-400"
                   : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600 shadow-lg hover:shadow-xl"
               }`}
-              disabled={!selectedSkill || !desiredSkill}
+              disabled={!selectedSkill || !desiredSkill || isLoading}
             >
-              Send Proposal
+              {isLoading ? "Sending..." : "Send Proposal"}
             </button>
           </div>
         </div>

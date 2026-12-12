@@ -190,12 +190,13 @@ function AdminDisputes() {
 
 export default function AdminDashboard() {
   const currentUser = useSelector((s) => s.auth.user);
-  const { data, isLoading, refetch } = useGetAdminOverviewQuery();
-  const { data: verifData } = useGetPendingVerificationsQuery();
+  const isAdmin = currentUser?.role === 'admin';
+  const { data, isLoading, refetch } = useGetAdminOverviewQuery(undefined, { skip: !isAdmin });
+  const { data: verifData } = useGetPendingVerificationsQuery(undefined, { skip: !isAdmin });
   const [moderateListing] = useModerateListingMutation();
   const [activeTab, setActiveTab] = useState('overview');
 
-  if (currentUser?.role !== 'admin') return <Navigate to="/dashboard" replace />;
+  if (!isAdmin) return <Navigate to="/dashboard" replace />;
 
   const stats = data?.stats || {};
   const flaggedListings = data?.flaggedListings || [];
